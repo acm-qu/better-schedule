@@ -31,6 +31,11 @@ const CODE_LINE = /^[A-Z]{2,5}\s*[A-Z]?[0-9]{3}[A-Z]?\b/;
 const TIME_RANGE = /(\d{1,2}:\d{2})\s*([AP]M)?\s*[-–—]\s*(\d{1,2}:\d{2})\s*([AP]M)?/i;
 // What myBanner prints instead of a room when there is nothing to print.
 const PLACEHOLDER = /^(TBA|TBD|N\/A|None|Not Assigned|Not Specified)?$/i;
+// The term a class runs for, printed as "August 23, 2026" by myQU and as US
+// month-first "08/23/2026" by myBanner. Nothing on the sheet uses it, but a
+// calendar event has to know when to start repeating and when to stop.
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DATE_TOKEN = new RegExp(`(\\d{1,2})/(\\d{1,2})/(\\d{4})|(${MONTHS.join("|")})[a-z]*\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})`, "gi");
 const RAMADAN_HOURS = {
   STT: { "05:00PM": "08:00PM", "06:00PM": "09:00PM", "07:00PM": "10:00PM", "03:30PM": "08:00PM" },
   MW: { "05:00PM": "08:00PM", "06:30PM": "09:30PM", "03:30PM": "08:00PM" }
@@ -211,6 +216,7 @@ export const getCourseData = (rawData, ramadan = false) => {
   for (let line of data.split("\n")) {
     line = line.trim();
     if (line.length <= 0) continue;
+    const range = parseDateRange(line);
     if (regexes.name.test(line)) {
       flush();
       courseData.name = line.substring(0, indexOfSemester(line)).trim();
@@ -233,6 +239,8 @@ export const getCourseData = (rawData, ramadan = false) => {
       courseData.building = info[0].substring(0, info[0].length - 1);
       courseData.room = info[info.length - 1];
       courseData.buildingName = info.slice(1, -1).join(" ").trim();
+    } else if (range) {
+      [courseData.startDate, courseData.endDate] = range;
     } else if (!courseData.timing && TIME_RANGE.test(line)) {
       const timing = parseTiming(line);
       if (timing) courseData.timing = ramadan ? ramadanTiming(timing) : timing;
@@ -278,15 +286,21 @@ export const getBannerCourseData = (rawData, ramadan = false) => {
     cur = null; days = [];
   };
   for (const line of lines) {
+    // Both the header ("Class Begin: … | Class End: …") and the meeting row
+    // ("08/23/2026 -- 12/03/2026   Monday,Wednesday") carry the term; the
+    // meeting row is the more specific of the two, so it lands last and wins.
+    const range = parseDateRange(line);
     if (line.includes("|") && /Section/.test(line)) {
       commit();
       const segs = line.split("|").map(s => s.trim());
       cur = { name: segs[0] };
       const m = (segs[1] || "").match(/^(.*?)\s+Section\s+(\S+)/);
       if (m) { cur.code = m[1]; cur.section = m[2]; }
+      if (range) [cur.startDate, cur.endDate] = range;
     } else if (cur && /--/.test(line) && DAY_LIST.test(line)) {
       const dm = line.match(DAY_LIST);
       if (dm) days = dm[0].split(",").map(s => dayName(s.trim())).filter(Boolean);
+      if (range) [cur.startDate, cur.endDate] = range;
     } else if (cur && (TIME_RANGE.test(line) || /Type:|Building:|Room:/.test(line))) {
       readMeetingRow(cur, line, ramadan);
     }
@@ -300,6 +314,19 @@ export const getBannerCourseData = (rawData, ramadan = false) => {
 // "Sun" and "Sunday" both land on "Sunday"; anything else is not a day.
 function dayName(token) {
   return DAYS[token] || DAYS[token.slice(0, 3)] || null;
+}
+
+const ymd = (y, m, d) => String(y) + String(m).padStart(2, "0") + String(d).padStart(2, "0");
+
+// The first and last date on a line, as YYYYMMDD: "August 23, 2026 - December
+// 03, 2026" and "Class Begin: 08/23/2026 | Class End: 12/03/2026" both give a
+// term that way. A line carrying fewer than two dates is not a range.
+function parseDateRange(text) {
+  const found = [];
+  for (const m of String(text).matchAll(DATE_TOKEN)) {
+    found.push(m[1] ? ymd(m[3], m[1], m[2]) : ymd(m[6], MONTHS.indexOf(m[4].toLowerCase()) + 1, m[5]));
+  }
+  return found.length > 1 ? [found[0], found[found.length - 1]] : null;
 }
 
 // "03:30 PM - 04:45 PM" -> ["03:30PM", "04:45PM"]. A meridiem missing on one end

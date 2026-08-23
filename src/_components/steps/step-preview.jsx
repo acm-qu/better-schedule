@@ -4,8 +4,8 @@ import Sheet from '../elements/sheet'
 import HeightSlider from '../elements/slider'
 import Stepper from '../elements/stepper'
 
-// Step 3 — live sheet preview, height slider and PDF/JPEG export.
-const StepPreview = ({ theme, step, allowed, accent, palette, geo, pph, custom, fontSel, truncate, tabLabel, onGo, onPph, onTruncate, onTutorial, onRecolor, onExportPdf, onExportJpeg }) => (
+// Step 3 — live sheet preview, height slider and calendar/JPEG export.
+const StepPreview = ({ theme, step, allowed, accent, palette, geo, pph, custom, fontSel, truncate, tabLabel, onGo, onPph, onTruncate, onTutorial, onRecolor, onSaveCalendar, onExportJpeg }) => (
   <section style={{
     minHeight: "100vh", boxSizing: "border-box", display: "flex", flexDirection: "column",
     alignItems: "center", padding: "140px 24px 90px",
@@ -14,13 +14,18 @@ const StepPreview = ({ theme, step, allowed, accent, palette, geo, pph, custom, 
     <Stepper step={step} allowed={allowed} onGo={onGo} />
     <h1 className={classes.title} style={{ color: theme.ink }}>Preview and export</h1>
     <p style={{ color: "var(--body)", fontSize: 16, lineHeight: 1.6, margin: 0, textAlign: "center", maxWidth: 560, textWrap: "pretty" }}>
-      Click a class to recolor it. PDF prints to portrait A4; JPEG saves a 2x image.
+      Click a class to recolor it. Calendar saves every class as a weekly event through the end of term; JPEG saves a 2x image.
     </p>
-    <div style={{ display: "flex", gap: 14, alignItems: "center", margin: "28px 0 44px", flexWrap: "wrap", justifyContent: "center" }}>
+    <div style={{ display: "flex", gap: 14, alignItems: "center", margin: geo ? "28px 0 14px" : "28px 0 44px", flexWrap: "wrap", justifyContent: "center" }}>
       <Button variant="outline" size="sm" onClick={() => onGo(2)}>Back</Button>
-      <Button variant="accent" onClick={onExportPdf}>Export as PDF</Button>
+      <Button variant="accent" onClick={onSaveCalendar}>Save to Calendar</Button>
       <Button variant="solid" onClick={onExportJpeg}>Export as JPEG</Button>
     </div>
+    {geo && (
+      <p style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.6, margin: "0 0 40px", textAlign: "center", maxWidth: 560, textWrap: "pretty" }}>
+        In Outlook, open the downloaded .ics, or go to Calendar → Add calendar → Upload from file. Classes with no set time are left out.
+      </p>
+    )}
     {geo ? (
       <>
         <div className={classes.previewControls}>

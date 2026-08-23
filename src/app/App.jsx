@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePageTitle } from '../hooks/use-page-title'
 import { BREAK_MIN_GAP, PRESETS, THEMES } from './content'
+import { exportScheduleAsIcs } from '../lib/export-ics'
 import { exportSheetAsJpeg } from '../lib/export-jpeg'
 import { buildSheetGeometry, countCourses } from '../lib/geometry'
 import { applyRamadan, getBannerCourseData, getCourseData } from '../lib/parser'
@@ -174,7 +175,7 @@ const BetterSchedule = () => {
           onTruncate={() => setTruncate(t => !t)}
           onTutorial={() => setTour(true)}
           onRecolor={(key, color) => setCustom(c => ({ ...c, [key]: color }))}
-          onExportPdf={() => window.print()}
+          onSaveCalendar={() => { if (geo) exportScheduleAsIcs({ sched, title: geo.sheetTitle }) }}
           onExportJpeg={() => { if (geo) exportSheetAsJpeg({ geo, theme, accent: preset.accent, font, truncate }) }}
         />
       )}
