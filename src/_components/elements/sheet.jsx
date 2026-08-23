@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { UNIVERSAL_SWATCHES } from '../../app/content'
-import { HEADER_H, INNER_W, SHEET_W } from '../../lib/geometry'
+import { A4_W, GUTTER, HEADER_H, PAD_X, STRIP_LABEL } from '../../lib/geometry'
 import classes from '../../app/styles.module.css'
 import Diamond from './diamond'
 import { LabIcon, LectureIcon } from './icons'
@@ -17,9 +17,9 @@ const Sheet = ({ geo, theme, accent, palette, custom, onRecolor, fontSel, trunca
 
   const openPicker = b => {
     if (picker && picker.key === b.key && picker.day === b.day && picker.blockY === b.y) { setPicker(null); return }
-    let px = Math.min(b.x, INNER_W - 212)
+    let px = Math.min(b.x, geo.innerW - 212)
     let py = b.y + b.h + 6
-    if (py + 160 > geo.gridH) py = Math.max(HEADER_H + 4, b.y - 166)
+    if (py + 160 > geo.boardH) py = Math.max(HEADER_H + 4, b.y - 166)
     setPicker({ key: b.key, day: b.day, blockY: b.y, x: px, y: py })
     setHexDraft("")
   }
@@ -37,14 +37,17 @@ const Sheet = ({ geo, theme, accent, palette, custom, onRecolor, fontSel, trunca
 
   return (
     <div id="print-sheet" style={{
-      position: "relative", width: SHEET_W, boxSizing: "border-box",
+      position: "relative", width: geo.sheetW, boxSizing: "border-box",
       background: theme.sheetBg, border: `1px solid ${theme.edge}`, boxShadow: `8px 8px 0 0 ${accent}`,
-      padding: "30px 26px 24px", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact"
+      padding: `30px ${PAD_X}px 24px`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact",
+      // A sheet wider than A4 is shrunk to the page width when printing rather
+      // than clipped; the preview and the JPEG keep their full size.
+      "--print-scale": Math.min(1, A4_W / geo.sheetW)
     }}>
       <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", height: 26, marginBottom: 14 }}>
         <span style={{ fontFamily: "var(--title)", fontWeight: 500, fontSize: 20, color: theme.sheetInk }}>{geo.sheetTitle}</span>
       </div>
-      <div style={{ position: "relative", height: geo.gridH }}>
+      <div style={{ position: "relative", height: geo.boardH }}>
         {geo.hourLines.map(h => (
           <span key={h.y} style={{ display: "contents" }}>
             <div style={{ position: "absolute", left: 46, right: 0, top: h.y, borderTop: `1px solid ${theme.hairFaint}` }} />
@@ -69,7 +72,14 @@ const Sheet = ({ geo, theme, accent, palette, custom, onRecolor, fontSel, trunca
             <span style={truncate ? CLIP : undefined}>{k.label}</span>
           </div>
         ))}
-        {geo.blocks.map((b, i) => (
+        {/* Classes with no meeting time: same cards, parked under the grid. */}
+        {geo.cards.length > 0 && (
+          <div style={{
+            position: "absolute", left: GUTTER, top: geo.cardsLabelY, fontFamily: "var(--title)",
+            fontWeight: 500, fontSize: 11, color: theme.sheetMuted
+          }}>{STRIP_LABEL}</div>
+        )}
+        {geo.blocks.concat(geo.cards).map((b, i) => (
           <div key={i} onClick={() => openPicker(b)} data-tour={i === 0 ? "class" : undefined} style={{
             position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h,
             background: b.bg, color: b.ink,

@@ -1,6 +1,6 @@
 // Redraws the sheet onto a 2x canvas with the same geometry model as the DOM
 // preview, then downloads it as a JPEG.
-import { SHEET_W } from "./geometry";
+import { GUTTER, PAD_X, STRIP_LABEL } from "./geometry";
 
 const ICON_PATHS = {
   lab: "M9 3h6M10 3v6l-4.6 8.6a2 2 0 0 0 1.8 2.9h9.6a2 2 0 0 0 1.8-2.9L14 9V3M6.5 15h11",
@@ -14,7 +14,7 @@ export async function exportSheetAsJpeg({ geo, theme, accent, font, truncate }) 
 
   try { await document.fonts.ready; } catch { /* draw with fallback fonts */ }
 
-  const S = 2, W = SHEET_W, H = geo.sheetH;
+  const S = 2, W = geo.sheetW, H = geo.sheetH;
   const cv = document.createElement("canvas");
   cv.width = W * S; cv.height = H * S;
   const x = cv.getContext("2d");
@@ -45,10 +45,10 @@ export async function exportSheetAsJpeg({ geo, theme, accent, font, truncate }) 
   x.fillStyle = theme.sheetInk; x.font = "500 20px Lexend"; x.textAlign = "center"; x.textBaseline = "alphabetic";
   x.fillText(geo.sheetTitle, W / 2, 49);
 
-  const ox = 26, oy = 70;
+  const ox = PAD_X, oy = 70;
   for (const h of geo.hourLines) {
     x.strokeStyle = theme.hairFaint; x.lineWidth = 1;
-    x.beginPath(); x.moveTo(ox + 46, oy + h.y + 0.5); x.lineTo(ox + 742, oy + h.y + 0.5); x.stroke();
+    x.beginPath(); x.moveTo(ox + GUTTER, oy + h.y + 0.5); x.lineTo(ox + geo.innerW, oy + h.y + 0.5); x.stroke();
     x.fillStyle = theme.sheetMuted; x.font = "400 10px Poppins"; x.textAlign = "right";
     x.fillText(h.label, ox + 40, oy + h.y + 3);
   }
@@ -57,7 +57,8 @@ export async function exportSheetAsJpeg({ geo, theme, accent, font, truncate }) 
   x.fillStyle = theme.sheetInk; x.font = "500 13px Lexend"; x.textAlign = "center";
   for (const d of geo.dayCols) x.fillText(d.name, ox + d.x + d.w / 2, oy + 20);
 
-  for (const b of geo.blocks) {
+  // Grid blocks and untimed cards are the same drawing, only the rect differs.
+  const drawBlock = b => {
     x.fillStyle = b.bg; x.fillRect(ox + b.x, oy + b.y, b.w, b.h);
     x.save();
     if (truncate) { x.beginPath(); x.rect(ox + b.x, oy + b.y, b.w, b.h); x.clip(); }
@@ -90,6 +91,14 @@ export async function exportSheetAsJpeg({ geo, theme, accent, font, truncate }) 
       ty += r.h;
     }
     x.restore();
+  };
+
+  for (const b of geo.blocks) drawBlock(b);
+
+  if (geo.cards.length) {
+    x.fillStyle = theme.sheetMuted; x.font = "500 11px Lexend"; x.textAlign = "left"; x.setLineDash([]);
+    x.fillText(STRIP_LABEL, ox + GUTTER, oy + geo.cardsLabelY + 10);
+    for (const c of geo.cards) drawBlock(c);
   }
 
   for (const k of geo.breaks) {

@@ -420,6 +420,10 @@
     top: 0 !important;
     box-shadow: none !important;
     border: none !important;
+    /* A Friday/Saturday column makes the sheet wider than A4, so it is scaled
+       down to the page width instead of running off the right edge. */
+    transform: scale(var(--print-scale, 1)) !important;
+    transform-origin: top left !important;
   }
 
   @page {

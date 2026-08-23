@@ -114,7 +114,7 @@ const BetterSchedule = () => {
       }}>
         {/* Standalone build: the wordmark links back out to the chapter site */}
         <a href={ACM_PROJECTS_URL} style={{ fontFamily: "'Lexend', sans-serif", fontWeight: 800, fontSize: 17, color: dark ? "#3ae4d1" : theme.ink, whiteSpace: "nowrap", textDecoration: "none" }}>
-          {"<Better.Schedule />"}
+          {"<ACM.QU />"}
         </a>
         <button
           type="button"
