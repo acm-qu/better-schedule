@@ -23,7 +23,7 @@ const BetterSchedule = () => {
   const [dark, setDark] = useState(false)
   const [ramadan, setRamadan] = useState(false)
   const [fmt24, setFmt24] = useState(false)
-  const [pph, setPph] = useState(66)
+  const [pph, setPph] = useState(67)
   const [showBreaks, setShowBreaks] = useState(true)
   const [truncate, setTruncate] = useState(false)
   const [tour, setTour] = useState(false)
