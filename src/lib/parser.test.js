@@ -94,3 +94,20 @@ test("Arabic names, 'Section' in the name, CRLF and page chrome around the list"
   expect(onGrid(s).length).toBe(3);
   expect(s.unscheduled.length).toBe(0);
 });
+
+test("the Message: detail line is not mistaken for a meeting", () => {
+  const text = [
+    hdr("Abstract Algebra", "Mathematics 233 Section L01"),
+    "Registered",
+    "Message: **Web Registered** | Hours: 3 | Level: Undergraduate | Campus: Male Designated Area | Schedule Type: Lecture | Instructional Method: English | Grade Mode: Standard Letter",
+    days("Sunday,Tuesday,Thursday"),
+    WEEK_ROWS,
+    "   11:00 AM - 11:50 AM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: I110",
+    "Instructor: Al-Qassem, Hussain (Primary)",
+    "CRN: 26401"
+  ].join("\n");
+  const s = parse(text);
+  expect(s.unscheduled.length).toBe(0);
+  expect(onGrid(s).length).toBe(3);
+  expect(s.days.Sunday[0]).toMatchObject({ timing: ["11:00AM", "11:50AM"], typeLabel: "Lecture", room: "I110" });
+});

@@ -322,7 +322,9 @@ export const getBannerCourseData = (rawData, ramadan = false) => {
       const dm = line.match(DAY_LIST);
       if (dm) days = dm[0].split(",").map(s => dayName(s.trim())).filter(Boolean);
       if (range) [cur.startDate, cur.endDate] = range;
-    } else if (cur && (TIME_RANGE.test(line) || /Type:|Building:|Room:/.test(line))) {
+    // Meeting rows never contain "|"; the "Message: … | Schedule Type: Lecture | …"
+    // detail line does, and would otherwise pass for an untimed meeting.
+    } else if (cur && !line.includes("|") && (TIME_RANGE.test(line) || /Type:|Building:|Room:/.test(line))) {
       readMeetingRow(cur, line, ramadan);
       met = true;
     }
