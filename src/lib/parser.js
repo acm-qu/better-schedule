@@ -41,7 +41,9 @@ const RAMADAN_HOURS = {
   MW: { "05:00PM": "08:00PM", "06:30PM": "09:30PM", "03:30PM": "08:00PM" }
 };
 
-export const TUTORIAL_LINK = "https://youtu.be/8JiQRGCsvWY";
+// The format is read off the text, not the tab, so either paste works on either
+// tab. Same header test getBannerCourseData splits courses on: "| … Section".
+export const isBannerText = text => /\|[^\n]*Section/.test(text);
 
 export const DEMO_QU = `Legal Culture الثقافة القانونية Fall 2026 - 2026 - 1
 LAWC 100/ Lecture/ L02 ( Standard Letter )
@@ -69,9 +71,9 @@ August 23, 2026 - December 03, 2026
 Sun,Tue,Thu 10:00 AM - 10:50 AM
 BCR- Corridor H209`;
 
-export const DEMO_BANNER = `Legal Culture الثقافة القانونية | Law 100 Section L02 | Class Begin: 08/23/2026 | Class End: 12/03/2026
-Registered
-08/23/2026 -- 12/03/2026   Monday,Wednesday
+export const DEMO_BANNER = `Mathematical Statistics I | Statistics 221 Section L01 | Class Begin: 01/17/2027 | Class End: 05/06/2027
+Planned
+01/17/2027 -- 05/06/2027   Sunday,Tuesday,Thursday
 S
 M
 T
@@ -79,12 +81,12 @@ W
 T
 F
 S
-   03:30 PM - 04:45 PM Type: Class Location: All Building: I09- College of Law Room: A110
-Instructor: Laadhar, Anis (Primary)
-CRN: 13894
-Number Theory | Mathematics 335 Section L01 | Class Begin: 08/23/2026 | Class End: 12/03/2026
+   03:00 PM - 03:50 PM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: H210
+Instructor: Elfaki, Faiz (Primary)
+CRN: 26250
+Abstract Algebra | Mathematics 233 Section L01 | Class Begin: 01/17/2027 | Class End: 05/06/2027
 Registered
-08/23/2026 -- 12/03/2026   Sunday,Tuesday,Thursday
+01/17/2027 -- 05/06/2027   Sunday,Tuesday,Thursday
 S
 M
 T
@@ -92,12 +94,12 @@ W
 T
 F
 S
-   04:00 PM - 04:50 PM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: I110
-Instructor: Jaradat, Mohammed (Primary)
-CRN: 14233
-Philosophy of Sirah فقه السيرة | Dawa 210 Section L02 | Class Begin: 08/23/2026 | Class End: 12/03/2026
+   11:00 AM - 11:50 AM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: I110
+Instructor: Al-Qassem, Hussain (Primary)
+CRN: 26401
+Applied Regression Analysis | Statistics 231 Section L01 | Class Begin: 01/17/2027 | Class End: 05/06/2027
 Registered
-08/23/2026 -- 12/03/2026   Monday,Wednesday
+01/17/2027 -- 05/06/2027   Monday,Wednesday
 S
 M
 T
@@ -105,12 +107,12 @@ W
 T
 F
 S
-   05:00 PM - 06:20 PM Type: Class Location: All Building: H08- Business & Econ. Bldg. Room: E104
-No specified Instructor
-CRN: 11216
-Social Protection | Social Work 305 Section L01 | Class Begin: 08/23/2026 | Class End: 12/03/2026
+   12:30 PM - 01:45 PM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: I217
+Instructor: Pakyari, Reza (Primary)
+CRN: 23087
+Complex Analysis | Mathematics 324 Section L01 | Class Begin: 01/17/2027 | Class End: 05/06/2027
 Registered
-08/23/2026 -- 12/03/2026   Monday,Wednesday
+01/17/2027 -- 05/06/2027   Sunday,Tuesday,Thursday
 S
 M
 T
@@ -118,12 +120,12 @@ W
 T
 F
 S
-   09:30 AM - 10:45 AM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: D222
-Instructor: Alyafei, Abdulnasser (Primary)
-CRN: 16481
-Stochastic Processes | Statistics 312 Section L01 | Class Begin: 08/23/2026 | Class End: 12/03/2026
-Registered
-08/23/2026 -- 12/03/2026   Sunday,Tuesday,Thursday
+   02:00 PM - 02:50 PM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: I111
+Instructor: Al-Qassem, Hussain (Primary)
+CRN: 24130
+Mathematical Modeling | Mathematics 471 Section L01 | Class Begin: 01/17/2027 | Class End: 05/06/2027
+Waitlisted
+01/17/2027 -- 05/06/2027   Monday,Wednesday
 S
 M
 T
@@ -131,9 +133,22 @@ W
 T
 F
 S
-   10:00 AM - 10:50 AM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: H209
-Instructor: Malouche, Dhafer (Primary)
-CRN: 13825`;
+   08:00 AM - 09:15 AM Type: Class Location: All Building: H07- College of Engineering Room: C108
+Instructor: Ben Haj Rhouma, Mohamed (Primary)
+CRN: 24455
+Scientific Computation and Programming | Mathematics 365 Section L01 | Class Begin: 01/17/2027 | Class End: 05/06/2027
+Registered
+01/17/2027 -- 05/06/2027   Monday,Wednesday
+S
+M
+T
+W
+T
+F
+S
+   03:30 PM - 04:45 PM Type: Class Location: Male Designated Area Building: BCR- Corridor Room: H209
+Instructor: Mustafa, Muhammad (Primary)
+CRN: 24980`;
 
 /* ------------- MAIN (myQU) ------------- */
 
@@ -280,10 +295,12 @@ export const getBannerCourseData = (rawData, ramadan = false) => {
   const week = emptyWeek();
   const unscheduled = [];
   const lines = rawData.split("\n").map(l => l.trim()).filter(l => l.length);
-  let cur = null, days = [];
+  // head: the header fields, so a second meeting block can start a fresh record
+  // from them. met: the current record already has its meeting row.
+  let cur = null, head = null, days = [], met = false;
   const commit = () => {
     if (cur) fileCourse(cur, days, week, unscheduled);
-    cur = null; days = [];
+    cur = null; days = []; met = false;
   };
   for (const line of lines) {
     // Both the header ("Class Begin: … | Class End: …") and the meeting row
@@ -297,12 +314,17 @@ export const getBannerCourseData = (rawData, ramadan = false) => {
       const m = (segs[1] || "").match(/^(.*?)\s+Section\s+(\S+)/);
       if (m) { cur.code = m[1]; cur.section = m[2]; }
       if (range) [cur.startDate, cur.endDate] = range;
+      head = { ...cur };
     } else if (cur && /--/.test(line) && DAY_LIST.test(line)) {
+      // One CRN can meet at several times (lecture + lab); each block gets its
+      // own record instead of overwriting the one before it.
+      if (met) { commit(); cur = { ...head }; }
       const dm = line.match(DAY_LIST);
       if (dm) days = dm[0].split(",").map(s => dayName(s.trim())).filter(Boolean);
       if (range) [cur.startDate, cur.endDate] = range;
     } else if (cur && (TIME_RANGE.test(line) || /Type:|Building:|Room:/.test(line))) {
       readMeetingRow(cur, line, ramadan);
+      met = true;
     }
   }
   commit();

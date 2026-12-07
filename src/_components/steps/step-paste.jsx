@@ -1,4 +1,4 @@
-import { DEMO_BANNER, DEMO_QU, TUTORIAL_LINK } from '../../lib/parser'
+import { DEMO_BANNER, DEMO_QU } from '../../lib/parser'
 import classes from '../../app/styles.module.css'
 import Button from '../elements/button'
 import Stepper from '../elements/stepper'
@@ -16,9 +16,8 @@ const StepPaste = ({ theme, step, allowed, tab, text, showNote, onGo, onPickTab,
     <h1 className={classes.title} style={{ color: theme.ink }}>Paste your schedule</h1>
     <p style={{ color: "var(--body)", fontSize: 16, lineHeight: 1.6, margin: "0 0 26px", textAlign: "center", maxWidth: 600, textWrap: "pretty", ...rise(0.55) }}>
       {tab === "banner"
-        ? "On myBanner, open Registration, Register Classes, Select a semester, and copy the Schedule details."
+        ? "On myBanner, go to Registration → Register for Classes, copy the Schedule details, and paste them below."
         : "Open myQU, then select all of the schedule text, and copy it."}
-      {" "}Watch <a href={TUTORIAL_LINK} target="_blank" rel="noreferrer">the tutorial</a> if it is your first time.
     </p>
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, ...rise(0.8) }}>
       <span style={{ fontSize: 12, letterSpacing: "0.25em", textTransform: "uppercase", color: "var(--muted)", fontFamily: "var(--paragraph)" }}>Source</span>

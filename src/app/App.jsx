@@ -4,7 +4,7 @@ import { BREAK_MIN_GAP, PRESETS, THEMES } from './content'
 import { exportScheduleAsIcs } from '../lib/export-ics'
 import { exportSheetAsJpeg } from '../lib/export-jpeg'
 import { buildSheetGeometry, countCourses } from '../lib/geometry'
-import { applyRamadan, getBannerCourseData, getCourseData } from '../lib/parser'
+import { applyRamadan, getBannerCourseData, getCourseData, isBannerText } from '../lib/parser'
 import StepCustomize from '../_components/steps/step-customize'
 import StepPaste from '../_components/steps/step-paste'
 import StepPreview from '../_components/steps/step-preview'
@@ -18,7 +18,7 @@ const ACM_PROJECTS_URL = "https://qu.acm.org/projects"
 // Single-page app: the whole product is these three steps, so there is no router.
 const BetterSchedule = () => {
   const [step, setStep] = useState(1)
-  const [tab, setTab] = useState("myqu")
+  const [tab, setTab] = useState("banner")
   const [text, setText] = useState("")
   const [dark, setDark] = useState(false)
   const [ramadan, setRamadan] = useState(false)
@@ -52,7 +52,7 @@ const BetterSchedule = () => {
   let sched = null
   if (allowed) {
     try {
-      sched = tab === "banner" ? getBannerCourseData(text, false) : getCourseData(text, false)
+      sched = isBannerText(text) ? getBannerCourseData(text, false) : getCourseData(text, false)
       if (ramadan) sched = applyRamadan(sched)
     } catch (e) {
       console.error(e)
